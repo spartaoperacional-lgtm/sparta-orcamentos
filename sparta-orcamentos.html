@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sparta Orçamentos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --black:#0c0c0e;
+  --black-2:#16161a;
+  --black-3:#1f1f24;
+  --gold:#d4af37;
+  --gold-soft:#f0d98c;
+  --white:#f5f5f0;
+  --gray:#8a8a92;
+  --danger:#c0504d;
+  --success:#4caf6f;
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:'Segoe UI',Arial,sans-serif;
+  background:var(--black);
+  color:var(--white);
+  min-height:100vh;
+}
+.hidden{display:none !important;}
+
+/* ===== LOGIN ===== */
+#loginScreen{
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;background:radial-gradient(circle at 50% 20%, #1a1a1f 0%, #0c0c0e 70%);
+}
+.login-box{
+  background:var(--black-2);
+  border:1px solid #2a2a30;
+  border-radius:var(--radius);
+  padding:40px 36px;
+  width:340px;
+  text-align:center;
+  box-shadow:0 10px 40px rgba(0,0,0,0.6);
+}
+.login-box .logo{
+  font-size:30px;font-weight:800;letter-spacing:3px;color:var(--gold);
+  margin-bottom:4px;
+}
+.login-box .sub{color:var(--gray);font-size:12px;letter-spacing:2px;margin-bottom:28px;text-transform:uppercase;}
+.login-box input{
+  width:100%;padding:12px 14px;margin-bottom:14px;
+  background:var(--black-3);border:1px solid #2e2e34;border-radius:6px;
+  color:var(--white);font-size:14px;
+}
+.login-box input:focus{outline:none;border-color:var(--gold);}
+.btn{
+  width:100%;padding:12px;border:none;border-radius:6px;
+  background:linear-gradient(135deg,var(--gold),#b8932c);
+  color:#1a1a1a;font-weight:700;font-size:14px;letter-spacing:1px;
+  cursor:pointer;transition:.2s;
+}
+.btn:hover{filter:brightness(1.1);}
+.btn-outline{
+  background:transparent;border:1px solid var(--gold);color:var(--gold);
+}
+.btn-danger{background:linear-gradient(135deg,#c0504d,#8e3a37);color:#fff;}
+.login-hint{margin-top:16px;font-size:11px;color:var(--gray);}
+
+/* ===== APP LAYOUT ===== */
+#app{display:none;min-height:100vh;}
+#app.show{display:flex;}
+.sidebar{
+  width:230px;background:var(--black-2);border-right:1px solid #222226;
+  padding:24px 0;flex-shrink:0;
+  position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:50;
+  transition:left .25s;
+}
+.sidebar .brand{
+  text-align:center;padding:0 16px 24px;border-bottom:1px solid #222226;margin-bottom:16px;
+}
+.sidebar .brand .name{font-size:20px;font-weight:800;color:var(--gold);letter-spacing:2px;}
+.sidebar .brand .tag{font-size:10px;color:var(--gray);letter-spacing:1px;margin-top:4px;}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:13px 24px;color:var(--gray);
+  cursor:pointer;font-size:14px;transition:.15s;border-left:3px solid transparent;
+}
+.nav-item:hover{background:var(--black-3);color:var(--white);}
+.nav-item.active{background:var(--black-3);color:var(--gold);border-left-color:var(--gold);}
+.nav-item .ic{font-size:17px;width:20px;text-align:center;}
+
+.main{flex:1;margin-left:230px;padding:26px 32px;min-height:100vh;}
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;
+  flex-wrap:wrap;gap:12px;
+}
+.topbar h1{font-size:22px;font-weight:700;}
+.topbar .gold{color:var(--gold);}
+.userbox{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--gray);}
+.menu-toggle{display:none;background:var(--black-3);border:1px solid #2a2a30;color:var(--gold);
+  padding:8px 12px;border-radius:6px;cursor:pointer;font-size:16px;}
+
+.card{
+  background:var(--black-2);border:1px solid #222226;border-radius:var(--radius);
+  padding:20px;
+}
+.grid{display:grid;gap:18px;}
+.grid-4{grid-template-columns:repeat(4,1fr);}
+.grid-2{grid-template-columns:repeat(2,1fr);}
+.grid-3{grid-template-columns:repeat(3,1fr);}
+@media(max-width:1100px){.grid-4{grid-template-columns:repeat(2,1fr);}.grid-3{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:680px){.grid-4,.grid-3,.grid-2{grid-template-columns:1fr;}}
+
+.stat-card{
+  background:linear-gradient(135deg,var(--black-2),var(--black-3));
+  border:1px solid #26262c;border-radius:var(--radius);padding:18px 20px;
+  position:relative;overflow:hidden;
+}
+.stat-card .stat-label{font-size:12px;color:var(--gray);letter-spacing:1px;text-transform:uppercase;}
+.stat-card .stat-value{font-size:26px;font-weight:800;margin-top:8px;color:var(--white);}
+.stat-card.gold .stat-value{color:var(--gold);}
+.stat-card.green .stat-value{color:var(--success);}
+.stat-card.red .stat-value{color:var(--danger);}
+.stat-card::after{
+  content:'';position:absolute;top:-30px;right:-30px;width:90px;height:90px;
+  background:rgba(212,175,55,0.08);border-radius:50%;
+}
+
+.menu-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:24px;}
+@media(max-width:1100px){.menu-cards{grid-template-columns:repeat(2,1fr);}}
+.menu-card{
+  background:var(--black-2);border:1px solid #222226;border-radius:var(--radius);
+  padding:26px 18px;text-align:center;cursor:pointer;transition:.2s;
+}
+.menu-card:hover{border-color:var(--gold);transform:translateY(-3px);}
+.menu-card .ic{font-size:30px;margin-bottom:10px;}
+.menu-card .lbl{font-size:14px;font-weight:600;}
+
+h2.section-title{font-size:18px;margin-bottom:16px;color:var(--gold);letter-spacing:1px;}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #222226;}
+th{color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:1px;}
+tr:hover td{background:rgba(212,175,55,0.04);}
+.table-wrap{overflow-x:auto;}
+
+.badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+.badge.pendente{background:rgba(212,175,55,.15);color:var(--gold);}
+.badge.aprovado{background:rgba(76,175,111,.15);color:var(--success);}
+.badge.recusado{background:rgba(192,80,77,.15);color:var(--danger);}
+
+label{display:block;font-size:12px;color:var(--gray);margin-bottom:6px;margin-top:14px;letter-spacing:.5px;}
+input,select,textarea{
+  width:100%;padding:10px 12px;background:var(--black-3);border:1px solid #2a2a30;
+  border-radius:6px;color:var(--white);font-size:14px;
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);}
+.actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap;}
+.actions .btn{width:auto;padding:11px 24px;}
+
+.steps{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
+.step-dot{
+  flex:1;min-width:70px;text-align:center;padding:10px 6px;border-radius:6px;
+  background:var(--black-3);font-size:12px;color:var(--gray);border:1px solid #2a2a30;
+}
+.step-dot.active{border-color:var(--gold);color:var(--gold);font-weight:700;}
+.step-dot.done{color:var(--success);border-color:var(--success);}
+
+.service-pick{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+}
+@media(max-width:680px){.service-pick{grid-template-columns:repeat(2,1fr);}}
+.service-opt{
+  background:var(--black-3);border:1px solid #2a2a30;border-radius:8px;padding:18px;
+  text-align:center;cursor:pointer;font-size:13px;font-weight:600;transition:.15s;
+}
+.service-opt:hover{border-color:var(--gold-soft);}
+.service-opt.selected{border-color:var(--gold);background:rgba(212,175,55,.08);color:var(--gold);}
+
+.client-pick{
+  background:var(--black-3);border:1px solid #2a2a30;border-radius:8px;padding:14px;
+  margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;
+}
+.client-pick:hover{border-color:var(--gold-soft);}
+.client-pick.selected{border-color:var(--gold);background:rgba(212,175,55,.08);}
+
+.result-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #222226;font-size:14px;}
+.result-row.total{font-weight:800;font-size:18px;color:var(--gold);border-bottom:none;padding-top:14px;}
+
+.modal-bg{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;
+  z-index:200;padding:16px;
+}
+.modal{
+  background:var(--black-2);border:1px solid #2a2a30;border-radius:var(--radius);
+  padding:24px;max-width:420px;width:100%;
+}
+
+.empty{color:var(--gray);text-align:center;padding:30px;font-size:13px;}
+
+@media(max-width:900px){
+  .sidebar{left:-230px;}
+  .sidebar.open{left:0;}
+  .main{margin-left:0;padding:18px;}
+  .menu-toggle{display:inline-block;}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="logo">SPARTA</div>
+    <div class="sub">Litoral Security · Orçamentos</div>
+    <input type="text" id="loginUser" placeholder="Usuário" value="">
+    <input type="password" id="loginPass" placeholder="Senha" value="">
+    <button class="btn" onclick="doLogin()">ENTRAR</button>
+    <div class="login-hint">Admin: Carrasco / 21062000Ab · Vendedor: vendedor / vendedor</div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app">
+  <div class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="name">SPARTA</div>
+      <div class="tag">LITORAL SECURITY</div>
+    </div>
+    <div class="nav-item active" data-page="home"><span class="ic">🏠</span>Início</div>
+    <div class="nav-item" data-page="novo"><span class="ic">📝</span>Novo Orçamento</div>
+    <div class="nav-item" data-page="clientes"><span class="ic">👥</span>Clientes</div>
+    <div class="nav-item" data-page="historico"><span class="ic">📋</span>Histórico</div>
+    <div class="nav-item" data-page="relatorios"><span class="ic">📊</span>Relatórios</div>
+    <div class="nav-item" data-page="config" id="navConfig"><span class="ic">⚙️</span>Configurações</div>
+    <div class="nav-item" onclick="logout()"><span class="ic">↩️</span>Sair</div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <h1 id="pageTitle">Início</h1>
+      </div>
+      <div class="userbox"><span id="userboxText">👤 admin · </span><span class="gold">Administrador</span></div>
+    </div>
+
+    <div id="pageContent"></div>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+
+<script>
+/* ===================== DATA ===================== */
+const SERVICOS = ["Portaria","Controle de Acesso","Recepção","Limpeza","Zeladoria","Supervisão Operacional"];
+
+let DB = {
+  usuarios: [
+    {id:1, nome:"Administrador", usuario:"Carrasco", senha:"21062000Ab", perfil:"admin"},
+    {id:2, nome:"Carlos Vendedor", usuario:"vendedor", senha:"vendedor", perfil:"vendedor"}
+  ],
+  clientes: [
+    {id:1, razao:"Porto Alto Comércio Ltda", fantasia:"Porto Alto", cnpj:"12.345.678/0001-90", responsavel:"João Mendes", telefone:"(13) 99876-5432", email:"contato@portoalto.com.br", endereco:"Av. Litorânea, 1200 - Santos/SP"},
+    {id:2, razao:"Residencial Costa Azul S/A", fantasia:"Costa Azul", cnpj:"98.765.432/0001-10", responsavel:"Marina Souza", telefone:"(13) 99123-4567", email:"adm@costaazul.com.br", endereco:"Rua das Gaivotas, 45 - Guarujá/SP"}
+  ],
+  orcamentos: []
+};
+let nextClienteId = 3;
+let nextOrcId = 1;
+let nextUsuarioId = 3;
+let currentUser = null;
+
+/* ===================== PERSISTÊNCIA ===================== */
+async function saveDB(){
+  try{
+    await window.storage.set('sparta-db', JSON.stringify({DB, nextClienteId, nextOrcId, nextUsuarioId}), true);
+  }catch(e){ console.error('Erro ao salvar dados', e); }
+}
+async function loadDB(){
+  try{
+    const res = await window.storage.get('sparta-db', true);
+    if(res && res.value){
+      const data = JSON.parse(res.value);
+      DB = data.DB;
+      if(!DB.usuarios) DB.usuarios = defaultUsuarios();
+      // Garante que o usuário admin (id=1) sempre reflete as credenciais master
+      const adm = DB.usuarios.find(u=>u.id===1);
+      if(adm){ adm.usuario = "Carrasco"; adm.senha = "21062000Ab"; }
+      nextClienteId = data.nextClienteId;
+      nextOrcId = data.nextOrcId;
+      nextUsuarioId = data.nextUsuarioId || (DB.usuarios.length+1);
+    }
+  }catch(e){ /* ainda não existe, mantém dados padrão */ }
+}
+function defaultUsuarios(){
+  return [
+    {id:1, nome:"Administrador", usuario:"Carrasco", senha:"21062000Ab", perfil:"admin"},
+    {id:2, nome:"Carlos Vendedor", usuario:"vendedor", senha:"vendedor", perfil:"vendedor"}
+  ];
+}
+
+/* ===================== LOGIN ===================== */
+function doLogin(){
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  loadDB().then(()=>{
+    const user = DB.usuarios.find(x=>x.usuario===u && x.senha===p);
+    if(user){
+      currentUser = user;
+      document.getElementById('loginScreen').style.display='none';
+      document.getElementById('app').classList.add('show');
+      applyRoleUI();
+      document.getElementById('userboxText').textContent = `👤 ${user.nome} · `;
+      document.querySelector('#userboxText + span').textContent = user.perfil==='admin' ? 'Administrador' : 'Vendedor';
+      navigate('home');
+    } else {
+      alert("Usuário ou senha inválidos.");
+    }
+  });
+}
+function applyRoleUI(){
+  const isAdmin = currentUser.perfil === 'admin';
+  const navConfig = document.getElementById('navConfig');
+  navConfig.style.display = '';
+  navConfig.innerHTML = `<span class="ic">⚙️</span>${isAdmin ? 'Configurações' : 'Minha Conta'}`;
+}
+function logout(){
+  currentUser = null;
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('loginScreen').style.display='flex';
+}
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+/* ===================== NAV ===================== */
+document.querySelectorAll('.nav-item[data-page]').forEach(el=>{
+  el.addEventListener('click',()=>navigate(el.dataset.page));
+});
+
+const TITLES = {
+  home:"Início", novo:"Novo Orçamento", clientes:"Clientes",
+  historico:"Histórico de Orçamentos", relatorios:"Relatórios",
+  config: () => currentUser?.perfil==='admin' ? 'Configurações' : 'Minha Conta'
+};
+
+let novoState = {step:1, clienteId:null, servico:null, params:{}};
+
+function navigate(page, resetNovo=true){
+  document.querySelectorAll('.nav-item[data-page]').forEach(el=>{
+    el.classList.toggle('active', el.dataset.page===page);
+  });
+  const t = TITLES[page];
+  document.getElementById('pageTitle').textContent = typeof t === 'function' ? t() : t;
+  document.getElementById('sidebar').classList.remove('open');
+  if(page==='novo' && resetNovo) novoState = {step:1, clienteId:null, servico:null, params:{}};
+  const renderers = {home:renderHome, novo:renderNovo, clientes:renderClientes, historico:renderHistorico, relatorios:renderRelatorios, config:renderConfig};
+  renderers[page]();
+}
+
+/* ===================== HOME ===================== */
+function renderHome(){
+  const lista = currentUser.perfil==='admin' ? DB.orcamentos : DB.orcamentos.filter(o=>o.vendedorId===currentUser.id);
+  const total = lista.length;
+  const aprovados = lista.filter(o=>o.status==='aprovado');
+  const recusados = lista.filter(o=>o.status==='recusado').length;
+  const valorTotal = lista.reduce((s,o)=>s+o.valorAnual,0);
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="grid grid-4">
+      <div class="stat-card gold"><div class="stat-label">Total de Orçamentos</div><div class="stat-value">${total}</div></div>
+      <div class="stat-card green"><div class="stat-label">Aprovados</div><div class="stat-value">${aprovados.length}</div></div>
+      <div class="stat-card red"><div class="stat-label">Recusados</div><div class="stat-value">${recusados}</div></div>
+      <div class="stat-card"><div class="stat-label">Valor Total Prospectado</div><div class="stat-value">${fmt(valorTotal)}</div></div>
+    </div>
+    <div class="menu-cards">
+      <div class="menu-card" onclick="navigate('novo')"><div class="ic">📝</div><div class="lbl">Novo Orçamento</div></div>
+      <div class="menu-card" onclick="navigate('clientes')"><div class="ic">👥</div><div class="lbl">Clientes</div></div>
+      <div class="menu-card" onclick="navigate('historico')"><div class="ic">📋</div><div class="lbl">Histórico</div></div>
+      <div class="menu-card" onclick="navigate('relatorios')"><div class="ic">📊</div><div class="lbl">Relatórios</div></div>
+      ${currentUser.perfil==='admin' ? '<div class="menu-card" onclick="navigate(\'config\')"><div class="ic">⚙️</div><div class="lbl">Configurações</div></div>' : '<div class="menu-card" onclick="navigate(\'config\')"><div class="ic">⚙️</div><div class="lbl">Minha Conta</div></div>'}
+    </div>
+  `;
+}
+
+/* ===================== CLIENTES ===================== */
+function renderClientes(){
+  let rows = DB.clientes.map(c=>`
+    <tr>
+      <td>${c.fantasia}</td><td>${c.razao}</td><td>${c.cnpj}</td>
+      <td>${c.responsavel}</td><td>${c.telefone}</td>
+      <td><button class="btn btn-outline" style="padding:6px 12px;width:auto;font-size:12px" onclick="removeCliente(${c.id})">Remover</button></td>
+    </tr>`).join('');
+  if(!DB.clientes.length) rows = `<tr><td colspan="6" class="empty">Nenhum cliente cadastrado.</td></tr>`;
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="card" style="margin-bottom:20px;">
+      <h2 class="section-title">Cadastrar novo cliente</h2>
+      <div class="grid grid-2">
+        <div><label>Razão Social</label><input id="cRazao"></div>
+        <div><label>Nome Fantasia</label><input id="cFantasia"></div>
+        <div><label>CNPJ</label><input id="cCnpj" placeholder="00.000.000/0000-00"></div>
+        <div><label>Responsável</label><input id="cResp"></div>
+        <div><label>Telefone</label><input id="cTel" placeholder="(00) 00000-0000"></div>
+        <div><label>E-mail</label><input id="cEmail" type="email"></div>
+      </div>
+      <label>Endereço</label><input id="cEndereco">
+      <div class="actions"><button class="btn" onclick="addCliente()">SALVAR CLIENTE</button></div>
+    </div>
+    <div class="card">
+      <h2 class="section-title">Clientes cadastrados</h2>
+      <div class="table-wrap"><table><thead><tr><th>Fantasia</th><th>Razão Social</th><th>CNPJ</th><th>Responsável</th><th>Telefone</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    </div>
+  `;
+}
+function addCliente(){
+  const razao = document.getElementById('cRazao').value.trim();
+  const fantasia = document.getElementById('cFantasia').value.trim();
+  if(!razao || !fantasia){ alert("Informe ao menos Razão Social e Nome Fantasia."); return; }
+  DB.clientes.push({
+    id: nextClienteId++,
+    razao, fantasia,
+    cnpj: document.getElementById('cCnpj').value.trim(),
+    responsavel: document.getElementById('cResp').value.trim(),
+    telefone: document.getElementById('cTel').value.trim(),
+    email: document.getElementById('cEmail').value.trim(),
+    endereco: document.getElementById('cEndereco').value.trim()
+  });
+  saveDB();
+  renderClientes();
+}
+function removeCliente(id){
+  DB.clientes = DB.clientes.filter(c=>c.id!==id);
+  saveDB();
+  renderClientes();
+}
+
+/* ===================== NOVO ORÇAMENTO ===================== */
+function renderNovo(){
+  const s = novoState.step;
+  let body = '';
+
+  if(s===1){
+    body = `
+      <div class="card">
+        <h2 class="section-title">Passo 1 — Selecione o cliente</h2>
+        ${DB.clientes.length ? DB.clientes.map(c=>`
+          <div class="client-pick ${novoState.clienteId===c.id?'selected':''}" onclick="selectCliente(${c.id})">
+            <div><strong>${c.fantasia}</strong><br><span style="color:var(--gray);font-size:12px;">${c.razao} · ${c.cnpj}</span></div>
+            <div style="color:var(--gold)">${novoState.clienteId===c.id?'✔ Selecionado':''}</div>
+          </div>`).join('') : '<div class="empty">Nenhum cliente cadastrado. Cadastre em "Clientes".</div>'}
+        <div class="actions"><button class="btn" onclick="goStep(2)">CONTINUAR</button></div>
+      </div>`;
+  }
+  else if(s===2){
+    body = `
+      <div class="card">
+        <h2 class="section-title">Passo 2 — Selecione o serviço</h2>
+        <div class="service-pick">
+          ${SERVICOS.map(sv=>`<div class="service-opt ${novoState.servico===sv?'selected':''}" onclick="selectServico('${sv}')">${sv}</div>`).join('')}
+        </div>
+        <div class="actions">
+          <button class="btn btn-outline" onclick="goStep(1)">VOLTAR</button>
+          <button class="btn" onclick="goStep(3)">CONTINUAR</button>
+        </div>
+      </div>`;
+  }
+  else if(s===3){
+    const p = novoState.params;
+    body = `
+      <div class="card">
+        <h2 class="section-title">Passo 3 — Parâmetros do orçamento</h2>
+        <div class="grid grid-2">
+          <div><label>Quantidade de funcionários</label><input type="number" id="pQtd" min="1" value="${p.qtd??1}"></div>
+          <div><label>Escala de trabalho</label>
+            <select id="pEscala">
+              ${["12x36","6x1","5x2","8h Comercial","Outra"].map(o=>`<option ${p.escala===o?'selected':''}>${o}</option>`).join('')}
+            </select>
+          </div>
+          <div><label>Salário base (R$)</label><input type="number" id="pSalario" min="0" step="0.01" value="${p.salario??1500}"></div>
+          <div><label>Vale Transporte (R$/mês)</label><input type="number" id="pVT" min="0" step="0.01" value="${p.vt??220}"></div>
+          <div><label>Vale Refeição (R$/mês)</label><input type="number" id="pVR" min="0" step="0.01" value="${p.vr??330}"></div>
+          <div><label>Encargos (%)</label><input type="number" id="pEncargos" min="0" step="0.01" value="${p.encargos??75}"></div>
+          <div><label>Taxa Administrativa (%)</label><input type="number" id="pTaxa" min="0" step="0.01" value="${p.taxa??10}"></div>
+          <div><label>Percentual de Lucro (%)</label><input type="number" id="pLucro" min="0" step="0.01" value="${p.lucro??15}"></div>
+          <div><label>Uniforme (R$/mês por funcionário)</label><input type="number" id="pUniforme" min="0" step="0.01" value="${p.uniforme??0}"></div>
+          <div><label>EPI (R$/mês por funcionário)</label><input type="number" id="pEpi" min="0" step="0.01" value="${p.epi??0}"></div>
+          <div><label>Exame Admissional (R$ por funcionário, único)</label><input type="number" id="pExame" min="0" step="0.01" value="${p.exame??0}"></div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-outline" onclick="goStep(2)">VOLTAR</button>
+          <button class="btn" onclick="calcular()">CALCULAR</button>
+        </div>
+      </div>`;
+  }
+  else if(s===4){
+    const r = calcResult();
+    body = `
+      <div class="card">
+        <h2 class="section-title">Passo 4 — Resultado do cálculo</h2>
+        <div class="result-row"><span>Custo operacional (mensal por funcionário)</span><span>${fmt(r.custoPorFunc)}</span></div>
+        <div class="result-row"><span>&nbsp;&nbsp;↳ inclui uniforme, EPI e exame admissional (rateado)</span><span>${fmt(r.adicionaisMensais)}</span></div>
+        <div class="result-row"><span>Custo operacional total (mensal)</span><span>${fmt(r.custoTotal)}</span></div>
+        <div class="result-row"><span>Taxa administrativa (${novoState.params.taxa}%)</span><span>${fmt(r.taxaVal)}</span></div>
+        <div class="result-row"><span>Lucro (${novoState.params.lucro}%)</span><span>${fmt(r.lucroVal)}</span></div>
+        <div class="result-row total"><span>Valor Mensal</span><span>${fmt(r.valorMensal)}</span></div>
+        <div class="result-row total"><span>Valor Anual</span><span>${fmt(r.valorAnual)}</span></div>
+        <div class="actions">
+          <button class="btn btn-outline" onclick="goStep(3)">VOLTAR</button>
+          <button class="btn" onclick="goStep(5)">GERAR PROPOSTA</button>
+        </div>
+      </div>`;
+  }
+  else if(s===5){
+    const cliente = DB.clientes.find(c=>c.id===novoState.clienteId);
+    const r = calcResult();
+    body = `
+      <div class="card">
+        <h2 class="section-title">Passo 5 — Proposta Comercial</h2>
+        <p style="margin-bottom:10px;color:var(--gray)">Cliente: <strong style="color:var(--white)">${cliente.fantasia}</strong></p>
+        <p style="margin-bottom:10px;color:var(--gray)">Serviço: <strong style="color:var(--white)">${novoState.servico}</strong></p>
+        <p style="margin-bottom:10px;color:var(--gray)">Funcionários: <strong style="color:var(--white)">${novoState.params.qtd}</strong></p>
+        <p style="margin-bottom:10px;color:var(--gray)">Valor mensal: <strong style="color:var(--gold)">${fmt(r.valorMensal)}</strong> · Valor anual: <strong style="color:var(--gold)">${fmt(r.valorAnual)}</strong></p>
+        <label>Validade da proposta (dias)</label><input type="number" id="pValidade" value="${novoState.validade??15}" min="1" style="max-width:160px">
+        ${novoState.editId ? '<p style="color:var(--gold);font-size:12px;margin-top:8px;">✏️ Editando orçamento #'+String(novoState.editId).padStart(4,'0')+'</p>' : ''}
+        <div class="actions">
+          <button class="btn btn-outline" onclick="goStep(4)">VOLTAR</button>
+          <button class="btn" onclick="gerarPDF()">📄 GERAR PDF</button>
+          <button class="btn" onclick="salvarOrcamento('aprovado')">SALVAR COMO APROVADO</button>
+          <button class="btn btn-danger" onclick="salvarOrcamento('recusado')">SALVAR COMO RECUSADO</button>
+          <button class="btn btn-outline" onclick="salvarOrcamento('pendente')">SALVAR COMO PENDENTE</button>
+        </div>
+      </div>`;
+  }
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="steps">
+      ${[1,2,3,4,5].map(i=>`<div class="step-dot ${i===s?'active':(i<s?'done':'')}">Passo ${i}</div>`).join('')}
+    </div>
+    ${body}
+  `;
+}
+function selectCliente(id){ novoState.clienteId = id; renderNovo(); }
+function selectServico(sv){ novoState.servico = sv; renderNovo(); }
+function goStep(n){
+  if(n===2 && !novoState.clienteId){ alert("Selecione um cliente."); return; }
+  if(n===3 && !novoState.servico){ alert("Selecione um serviço."); return; }
+  novoState.step = n;
+  renderNovo();
+}
+function calcular(){
+  novoState.params = {
+    qtd: parseFloat(document.getElementById('pQtd').value)||1,
+    escala: document.getElementById('pEscala').value,
+    salario: parseFloat(document.getElementById('pSalario').value)||0,
+    vt: parseFloat(document.getElementById('pVT').value)||0,
+    vr: parseFloat(document.getElementById('pVR').value)||0,
+    encargos: parseFloat(document.getElementById('pEncargos').value)||0,
+    taxa: parseFloat(document.getElementById('pTaxa').value)||0,
+    lucro: parseFloat(document.getElementById('pLucro').value)||0,
+    uniforme: parseFloat(document.getElementById('pUniforme').value)||0,
+    epi: parseFloat(document.getElementById('pEpi').value)||0,
+    exame: parseFloat(document.getElementById('pExame').value)||0,
+  };
+  novoState.step = 4;
+  renderNovo();
+}
+function calcResult(){
+  const p = novoState.params;
+  const encargosVal = p.salario * (p.encargos/100);
+  const adicionaisMensais = (p.uniforme||0) + (p.epi||0) + ((p.exame||0)/12);
+  const custoPorFunc = p.salario + p.vt + p.vr + encargosVal + adicionaisMensais;
+  const custoTotal = custoPorFunc * p.qtd;
+  const taxaVal = custoTotal * (p.taxa/100);
+  const subtotal = custoTotal + taxaVal;
+  const lucroVal = subtotal * (p.lucro/100);
+  const valorMensal = subtotal + lucroVal;
+  const valorAnual = valorMensal * 12;
+  return {custoPorFunc, custoTotal, taxaVal, lucroVal, valorMensal, valorAnual, subtotal, adicionaisMensais};
+}
+function fmt(v){
+  return (v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+}
+
+function gerarPDF(){
+  const cliente = DB.clientes.find(c=>c.id===novoState.clienteId);
+  const r = calcResult();
+  const validade = parseInt(document.getElementById('pValidade').value)||15;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  // Header
+  doc.setFillColor(12,12,14);
+  doc.rect(0,0,210,32,'F');
+  doc.setTextColor(212,175,55);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(20);
+  doc.text("SPARTA", 14, 16);
+  doc.setFontSize(10);
+  doc.setTextColor(245,245,240);
+  doc.text("LITORAL SECURITY", 14, 23);
+  doc.setFontSize(9);
+  doc.text("Proposta Comercial de Serviços", 196, 16, {align:'right'});
+  doc.text(new Date().toLocaleDateString('pt-BR'), 196, 23, {align:'right'});
+
+  doc.setTextColor(20,20,20);
+  let y = 44;
+  doc.setFont('helvetica','bold'); doc.setFontSize(12);
+  doc.text("Dados do Cliente", 14, y); y+=7;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  doc.text(`Razão Social: ${cliente.razao}`, 14, y); y+=6;
+  doc.text(`Nome Fantasia: ${cliente.fantasia}`, 14, y); y+=6;
+  doc.text(`CNPJ: ${cliente.cnpj || '-'}`, 14, y); y+=6;
+  doc.text(`Responsável: ${cliente.responsavel || '-'}`, 14, y); y+=6;
+  doc.text(`Telefone: ${cliente.telefone || '-'}    E-mail: ${cliente.email || '-'}`, 14, y); y+=6;
+  doc.text(`Endereço: ${cliente.endereco || '-'}`, 14, y); y+=12;
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(12);
+  doc.text("Serviços Contratados", 14, y); y+=7;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  doc.text(`Serviço: ${novoState.servico}`, 14, y); y+=6;
+  doc.text(`Escala de trabalho: ${novoState.params.escala}`, 14, y); y+=6;
+  doc.text(`Quantidade de funcionários: ${novoState.params.qtd}`, 14, y); y+=12;
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(12);
+  doc.text("Valores da Proposta", 14, y); y+=7;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  doc.text(`Valor mensal: ${fmt(r.valorMensal)}`, 14, y); y+=6;
+  doc.text(`Valor anual: ${fmt(r.valorAnual)}`, 14, y); y+=6;
+  doc.setTextColor(150,110,10);
+  doc.text(`Validade da proposta: ${validade} dias a partir da emissão.`, 14, y); y+=14;
+  doc.setTextColor(20,20,20);
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(12);
+  doc.text("Aprovação", 14, y); y+=20;
+  doc.setDrawColor(150,150,150);
+  doc.line(14, y, 90, y);
+  doc.line(120, y, 196, y);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9);
+  doc.text("Assinatura do Cliente", 14, y+5);
+  doc.text("Sparta Litoral Security", 120, y+5);
+
+  doc.setFontSize(8);
+  doc.setTextColor(150,150,150);
+  doc.text("Sparta Litoral Security · Proposta gerada automaticamente pelo sistema Sparta Orçamentos.", 14, 285);
+
+  doc.save(`Proposta_${cliente.fantasia.replace(/\s/g,'_')}_${novoState.servico.replace(/\s/g,'_')}.pdf`);
+}
+
+function salvarOrcamento(status){
+  const cliente = DB.clientes.find(c=>c.id===novoState.clienteId);
+  const r = calcResult();
+  const validade = parseInt((document.getElementById('pValidade')||{}).value)||15;
+  const registro = {
+    clienteId: cliente.id,
+    clienteNome: cliente.fantasia,
+    servico: novoState.servico,
+    qtd: novoState.params.qtd,
+    params: novoState.params,
+    valorMensal: r.valorMensal,
+    valorAnual: r.valorAnual,
+    validade,
+    status,
+    vendedorId: currentUser.id,
+    vendedorNome: currentUser.nome,
+    dataISO: novoState.editId ? (DB.orcamentos.find(o=>o.id===novoState.editId)||{}).dataISO || new Date().toISOString() : new Date().toISOString(),
+    data: novoState.editId ? (DB.orcamentos.find(o=>o.id===novoState.editId)||{}).data || new Date().toLocaleDateString('pt-BR') : new Date().toLocaleDateString('pt-BR')
+  };
+  if(novoState.editId){
+    const idx = DB.orcamentos.findIndex(o=>o.id===novoState.editId);
+    if(idx>-1){
+      registro.vendedorId = DB.orcamentos[idx].vendedorId;
+      registro.vendedorNome = DB.orcamentos[idx].vendedorNome;
+      DB.orcamentos[idx] = {...DB.orcamentos[idx], ...registro};
+    }
+  } else {
+    registro.id = nextOrcId++;
+    DB.orcamentos.push(registro);
+  }
+  saveDB();
+  alert("Orçamento salvo com sucesso!");
+  navigate('historico');
+}
+
+function editarOrcamento(id){
+  const o = DB.orcamentos.find(x=>x.id===id);
+  if(!o) return;
+  novoState = {
+    step: 3,
+    clienteId: o.clienteId,
+    servico: o.servico,
+    params: {...o.params},
+    editId: o.id,
+    validade: o.validade
+  };
+  navigate('novo', false);
+}
+
+function excluirOrcamento(id){
+  if(!confirm('Tem certeza que deseja excluir este orçamento?')) return;
+  DB.orcamentos = DB.orcamentos.filter(o=>o.id!==id);
+  saveDB();
+  renderHistorico();
+}
+
+/* ===================== HISTÓRICO ===================== */
+function renderHistorico(){
+  const isAdmin = currentUser.perfil === 'admin';
+  const lista = isAdmin ? DB.orcamentos : DB.orcamentos.filter(o=>o.vendedorId===currentUser.id);
+  let rows = lista.slice().reverse().map(o=>`
+    <tr>
+      <td>#${String(o.id).padStart(4,'0')}</td>
+      <td>${o.clienteNome}</td>
+      <td>${o.servico}</td>
+      <td>${o.qtd}</td>
+      <td>${fmt(o.valorMensal)}</td>
+      <td>${fmt(o.valorAnual)}</td>
+      <td>${o.data}</td>
+      ${isAdmin ? `<td>${o.vendedorNome||'-'}</td>` : ''}
+      <td>
+        <select onchange="updateStatus(${o.id}, this.value)">
+          <option value="pendente" ${o.status==='pendente'?'selected':''}>Pendente</option>
+          <option value="aprovado" ${o.status==='aprovado'?'selected':''}>Aprovado</option>
+          <option value="recusado" ${o.status==='recusado'?'selected':''}>Recusado</option>
+        </select>
+      </td>
+      <td>
+        <button class="btn btn-outline" style="padding:6px 10px;width:auto;font-size:12px" onclick="editarOrcamento(${o.id})">Editar</button>
+        <button class="btn btn-danger" style="padding:6px 10px;width:auto;font-size:12px;margin-top:6px" onclick="excluirOrcamento(${o.id})">Excluir</button>
+      </td>
+    </tr>`).join('');
+  if(!lista.length) rows = `<tr><td colspan="${isAdmin?10:9}" class="empty">Nenhum orçamento gerado ainda.</td></tr>`;
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="card">
+      <h2 class="section-title">Histórico de Orçamentos</h2>
+      <div class="table-wrap">
+        <table><thead><tr><th>ID</th><th>Cliente</th><th>Serviço</th><th>Qtd.</th><th>Valor Mensal</th><th>Valor Anual</th><th>Data</th>${isAdmin?'<th>Vendedor</th>':''}<th>Status</th><th>Ações</th></tr></thead>
+        <tbody>${rows}</tbody></table>
+      </div>
+    </div>`;
+}
+function updateStatus(id, status){
+  const o = DB.orcamentos.find(x=>x.id===id);
+  if(o) { o.status = status; saveDB(); }
+}
+
+/* ===================== RELATÓRIOS ===================== */
+let relFiltro = {clienteId:'', vendedorId:'', inicio:'', fim:''};
+
+function renderRelatorios(){
+  const isAdmin = currentUser.perfil === 'admin';
+  const base = isAdmin ? DB.orcamentos : DB.orcamentos.filter(o=>o.vendedorId===currentUser.id);
+  let lista = base.filter(o=>{
+    if(relFiltro.clienteId && String(o.clienteId)!==String(relFiltro.clienteId)) return false;
+    if(relFiltro.vendedorId && String(o.vendedorId)!==String(relFiltro.vendedorId)) return false;
+    if(relFiltro.inicio && o.dataISO && o.dataISO < relFiltro.inicio) return false;
+    if(relFiltro.fim && o.dataISO && o.dataISO > (relFiltro.fim+'T23:59:59')) return false;
+    return true;
+  });
+
+  const total = lista.length;
+  const aprovados = lista.filter(o=>o.status==='aprovado');
+  const recusados = lista.filter(o=>o.status==='recusado');
+  const pendentes = lista.filter(o=>o.status==='pendente');
+  const valorTotal = lista.reduce((s,o)=>s+o.valorAnual,0);
+  const valorAprovado = aprovados.reduce((s,o)=>s+o.valorAnual,0);
+
+  const porServico = {};
+  lista.forEach(o=>{ porServico[o.servico] = (porServico[o.servico]||0)+1; });
+  const servicoRows = Object.keys(porServico).map(k=>`<tr><td>${k}</td><td>${porServico[k]}</td></tr>`).join('') || `<tr><td colspan="2" class="empty">Sem dados</td></tr>`;
+
+  const clienteOptions = DB.clientes.map(c=>`<option value="${c.id}" ${String(relFiltro.clienteId)===String(c.id)?'selected':''}>${c.fantasia}</option>`).join('');
+  const vendedorOptions = DB.usuarios.filter(u=>u.perfil==='vendedor').map(u=>`<option value="${u.id}" ${String(relFiltro.vendedorId)===String(u.id)?'selected':''}>${u.nome}</option>`).join('');
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="card" style="margin-bottom:20px;">
+      <h2 class="section-title">Filtros</h2>
+      <div class="grid grid-3">
+        <div><label>Cliente</label>
+          <select id="fCliente" onchange="aplicarFiltroRel()">
+            <option value="">Todos os clientes</option>
+            ${clienteOptions}
+          </select>
+        </div>
+        ${isAdmin ? `<div><label>Vendedor</label>
+          <select id="fVendedor" onchange="aplicarFiltroRel()">
+            <option value="">Todos os vendedores</option>
+            ${vendedorOptions}
+          </select>
+        </div>` : ''}
+        <div><label>Data inicial</label><input type="date" id="fInicio" value="${relFiltro.inicio}" onchange="aplicarFiltroRel()"></div>
+        <div><label>Data final</label><input type="date" id="fFim" value="${relFiltro.fim}" onchange="aplicarFiltroRel()"></div>
+      </div>
+      <div class="actions"><button class="btn btn-outline" onclick="limparFiltroRel()">LIMPAR FILTROS</button></div>
+    </div>
+    <div class="grid grid-4" style="margin-bottom:20px;">
+      <div class="stat-card gold"><div class="stat-label">Total de Orçamentos</div><div class="stat-value">${total}</div></div>
+      <div class="stat-card green"><div class="stat-label">Aprovados</div><div class="stat-value">${aprovados.length}</div></div>
+      <div class="stat-card red"><div class="stat-label">Recusados</div><div class="stat-value">${recusados.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Pendentes</div><div class="stat-value">${pendentes.length}</div></div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h2 class="section-title">Valores</h2>
+        <div class="result-row"><span>Valor total prospectado (anual)</span><span>${fmt(valorTotal)}</span></div>
+        <div class="result-row"><span>Valor total aprovado (anual)</span><span>${fmt(valorAprovado)}</span></div>
+        <div class="result-row total"><span>Taxa de aprovação</span><span>${total? ((aprovados.length/total)*100).toFixed(1):0}%</span></div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">Orçamentos por Serviço</h2>
+        <table><thead><tr><th>Serviço</th><th>Qtd. Orçamentos</th></tr></thead><tbody>${servicoRows}</tbody></table>
+      </div>
+    </div>`;
+}
+function aplicarFiltroRel(){
+  relFiltro.clienteId = document.getElementById('fCliente').value;
+  relFiltro.vendedorId = document.getElementById('fVendedor') ? document.getElementById('fVendedor').value : '';
+  relFiltro.inicio = document.getElementById('fInicio').value;
+  relFiltro.fim = document.getElementById('fFim').value;
+  renderRelatorios();
+}
+function limparFiltroRel(){
+  relFiltro = {clienteId:'', vendedorId:'', inicio:'', fim:''};
+  renderRelatorios();
+}
+
+/* ===================== CONFIGURAÇÕES ===================== */
+function renderConfig(){
+  const isAdmin = currentUser.perfil === 'admin';
+  const userRows = DB.usuarios.map(u=>`
+    <tr>
+      <td>${u.nome}</td><td>${u.usuario}</td>
+      <td><span class="badge ${u.perfil==='admin'?'aprovado':'pendente'}">${u.perfil==='admin'?'Administrador':'Vendedor'}</span></td>
+      <td>${u.id!==currentUser.id ? `<button class="btn btn-danger" style="padding:6px 10px;width:auto;font-size:12px" onclick="removeUsuario(${u.id})">Remover</button>` : '<span style="color:var(--gray);font-size:12px">você</span>'}</td>
+    </tr>`).join('');
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="card grid grid-2" style="gap:24px;margin-bottom:20px;">
+      <div>
+        <h2 class="section-title">Dados da Empresa</h2>
+        <label>Nome</label><input value="Sparta Litoral Security" disabled>
+        <label>Cor primária</label><input value="Dourado (#d4af37)" disabled>
+        <label>Cor de fundo</label><input value="Preto (#0c0c0e)" disabled>
+      </div>
+      <div>
+        <h2 class="section-title">Sessão</h2>
+        <label>Usuário logado</label><input value="${currentUser.usuario}" disabled>
+        <label>Perfil</label><input value="${isAdmin?'Administrador':'Vendedor'}" disabled>
+        <div class="actions"><button class="btn btn-danger" onclick="logout()">SAIR DA CONTA</button></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:20px;">
+      <h2 class="section-title">Minha Conta — editar nome e senha</h2>
+      <div class="grid grid-2">
+        <div><label>Nome</label><input id="meuNome" value="${currentUser.nome}"></div>
+        <div><label>Login</label><input value="${currentUser.usuario}" disabled></div>
+        <div><label>Nova senha</label><input id="meuSenha" type="password" placeholder="Deixe em branco para não alterar"></div>
+        <div><label>Confirmar nova senha</label><input id="meuSenhaConfirm" type="password" placeholder="Repita a nova senha"></div>
+      </div>
+      <div class="actions"><button class="btn" onclick="salvarMinhaConta()">SALVAR ALTERAÇÕES</button></div>
+    </div>
+    ${isAdmin ? `
+    <div class="card" style="margin-bottom:20px;">
+      <h2 class="section-title">Novo usuário</h2>
+      <div class="grid grid-2">
+        <div><label>Nome</label><input id="uNome"></div>
+        <div><label>Usuário (login)</label><input id="uLogin"></div>
+        <div><label>Senha</label><input id="uSenha" type="password"></div>
+        <div><label>Perfil</label>
+          <select id="uPerfil">
+            <option value="vendedor">Vendedor</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </div>
+      </div>
+      <div class="actions"><button class="btn" onclick="addUsuario()">CRIAR USUÁRIO</button></div>
+    </div>
+    <div class="card">
+      <h2 class="section-title">Usuários do sistema</h2>
+      <div class="table-wrap">
+        <table><thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th></th></tr></thead>
+        <tbody>${userRows}</tbody></table>
+      </div>
+    </div>` : ''}`;
+}
+function salvarMinhaConta(){
+  const nome = document.getElementById('meuNome').value.trim();
+  const senha = document.getElementById('meuSenha').value;
+  const senhaConfirm = document.getElementById('meuSenhaConfirm').value;
+  if(!nome){ alert("O nome não pode ficar em branco."); return; }
+  if(senha || senhaConfirm){
+    if(senha.length < 4){ alert("A nova senha deve ter pelo menos 4 caracteres."); return; }
+    if(senha !== senhaConfirm){ alert("As senhas não coincidem."); return; }
+  }
+  const u = DB.usuarios.find(x=>x.id===currentUser.id);
+  u.nome = nome;
+  if(senha) u.senha = senha;
+  currentUser = u;
+  document.getElementById('userboxText').textContent = `👤 ${currentUser.nome} · `;
+  saveDB();
+  alert("Dados atualizados com sucesso!");
+  renderConfig();
+}
+function addUsuario(){
+  const nome = document.getElementById('uNome').value.trim();
+  const usuario = document.getElementById('uLogin').value.trim();
+  const senha = document.getElementById('uSenha').value.trim();
+  const perfil = document.getElementById('uPerfil').value;
+  if(!nome || !usuario || !senha){ alert("Preencha nome, login e senha."); return; }
+  if(DB.usuarios.some(u=>u.usuario===usuario)){ alert("Já existe um usuário com esse login."); return; }
+  DB.usuarios.push({id: nextUsuarioId++, nome, usuario, senha, perfil});
+  saveDB();
+  renderConfig();
+}
+function removeUsuario(id){
+  if(!confirm('Remover este usuário?')) return;
+  DB.usuarios = DB.usuarios.filter(u=>u.id!==id);
+  saveDB();
+  renderConfig();
+}
+
+/* ===================== INIT ===================== */
+document.getElementById('loginPass').addEventListener('keyup', e=>{ if(e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>
